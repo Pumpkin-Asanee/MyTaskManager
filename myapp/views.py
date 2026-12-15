@@ -67,9 +67,10 @@ def delete_task(request , id):
 
 
 def edit_task(request , id):
-    task = get_object_or_404(Task , id=id)
+    task = get_object_or_404(Task , id=id , user=request.user)
     if request.method == 'POST':
         task.title = request.POST.get('title')
+        task.description = request.POST.get('description')
         task.save()
    
     
@@ -83,6 +84,7 @@ def toggle_task(request , id):
             user=request.user
         )
         task.completed = not task.completed
+
         task.save()
         return redirect('drashboard')
 

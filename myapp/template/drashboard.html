@@ -169,19 +169,19 @@
         .edit-btn:focus-visible,
         .logout-btn:focus-visible,
         .check:focus-visible,
+        .task-hover:focus-visible,
         .confirm-card button:focus-visible {
             outline: 3px solid var(--ink);
             outline-offset: 2px;
         }
 
-        /* รายการงาน */
+        /* รายการงาน (ไม่ใส่ overflow: hidden เพื่อไม่ให้ tooltip ถูกตัด) */
         .task-list {
             list-style: none;
             margin: 0;
             padding: 0;
             background: var(--surface);
             border-radius: 16px;
-            overflow: hidden;
         }
 
         .task-item {
@@ -225,8 +225,26 @@
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
         }
 
-        .task-text {
+        /* ชื่องาน + tooltip รายละเอียด */
+        .task-main {
             flex: 1;
+            min-width: 0;
+        }
+
+        .task-hover {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            max-width: 100%;
+            border-radius: 6px;
+        }
+
+        .task-hover.has-tip {
+            cursor: help;
+        }
+
+        .task-text {
             margin: 0;
             font-size: 1.05rem;
             font-weight: 500;
@@ -237,6 +255,78 @@
             color: var(--muted);
             text-decoration: line-through;
             text-decoration-color: #93a0b8;
+        }
+
+        .info {
+            flex: none;
+            width: 17px;
+            height: 17px;
+            display: grid;
+            place-items: center;
+            color: var(--muted);
+            border: 1.5px solid var(--line);
+            border-radius: 50%;
+            font-size: 0.65rem;
+            font-weight: 700;
+            font-style: normal;
+            line-height: 1;
+            transition: color 0.15s, border-color 0.15s;
+        }
+
+        .task-hover:hover .info,
+        .task-hover:focus-within .info {
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .tip {
+            position: absolute;
+            top: calc(100% + 10px);
+            left: 0;
+            z-index: 10;
+            width: max-content;
+            max-width: min(280px, 70vw);
+            padding: 10px 14px;
+            color: #fff;
+            background: var(--ink);
+            border-radius: 10px;
+            box-shadow: 0 10px 28px rgba(22, 33, 58, 0.25);
+            font-size: 0.9rem;
+            font-weight: 400;
+            line-height: 1.5;
+            white-space: pre-line;
+            word-break: break-word;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-4px);
+            pointer-events: none;
+            transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+        }
+
+        .tip::before {
+            content: "";
+            position: absolute;
+            top: -5px;
+            left: 16px;
+            width: 10px;
+            height: 10px;
+            background: var(--ink);
+            transform: rotate(45deg);
+            border-radius: 2px;
+        }
+
+        .task-hover:hover .tip,
+        .task-hover:focus .tip,
+        .task-hover:focus-within .tip {
+            opacity: 1;
+            visibility: visible;
+            transform: none;
+        }
+
+        .task-date {
+            margin: 2px 0 0;
+            color: var(--muted);
+            font-size: 0.82rem;
         }
 
         /* ปุ่มแก้ไข / ลบ */
@@ -313,10 +403,21 @@
             margin: 0;
         }
 
+        .field {
+            margin-bottom: 16px;
+        }
+
+        .field label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
         .edit-input {
             display: block;
             width: 100%;
-            margin-bottom: 20px;
+            margin: 0;
             padding: 13px 16px;
             font: inherit;
             color: var(--ink);
@@ -325,9 +426,17 @@
             border-radius: 12px;
         }
 
+        .edit-input::placeholder {
+            color: #93a0b8;
+        }
+
         .edit-input:focus {
             outline: none;
             border-color: var(--accent);
+        }
+
+        .edit-form .confirm-actions {
+            margin-top: 24px;
         }
 
         .confirm-actions {
@@ -463,7 +572,20 @@
                         {% if task.completed %} checked {% endif %}>
                 </form>
 
-                <p class="task-text{% if task.completed %} done{% endif %}">{{ task.title }}</p>
+                <div class="task-main">
+                    {% if task.description %}
+                    <div class="task-hover has-tip" tabindex="0">
+                        <p class="task-text{% if task.completed %} done{% endif %}">{{ task.title }}</p>
+                        <i class="info" aria-hidden="true">i</i>
+                        <div class="tip" role="tooltip">{{ task.description }}</div>
+                    </div>
+                    {% else %}
+                    <div class="task-hover">
+                        <p class="task-text{% if task.completed %} done{% endif %}">{{ task.title }}</p>
+                    </div>
+                    {% endif %}
+                    <p class="task-date">{{ task.Creation_Date }}</p>
+                </div>
 
                 <div class="actions">
                     <button type="button" class="edit-btn" popovertarget="edit_task_{{ task.id }}">แก้ไข</button>
@@ -485,9 +607,19 @@
                 <div id="edit_task_{{ task.id }}" class="confirm-card" popover>
                     <h2>แก้ไขงาน</h2>
                     <p>คุณกำลังแก้ไข <strong>{{ task.title }}</strong></p>
-                    <form action="{% url 'edit_task' task.id %}" method="post">
+                    <form action="{% url 'edit_task' task.id %}" method="post" class="edit-form">
                         {% csrf_token %}
-                        <input type="text" name="title" class="edit-input" value="{{ task.title }}" autocomplete="off" required>
+                        <div class="field">
+                            <label for="edit_title_{{ task.id }}">ชื่องาน</label>
+                            <input type="text" id="edit_title_{{ task.id }}" name="title" class="edit-input"
+                                value="{{ task.title }}" autocomplete="off" required>
+                        </div>
+                        <div class="field">
+                            <label for="edit_desc_{{ task.id }}">รายละเอียด</label>
+                            <input type="text" id="edit_desc_{{ task.id }}" name="description" class="edit-input"
+                                value="{{ task.description|default_if_none:'' }}" placeholder="เพิ่มรายละเอียดของงาน"
+                                autocomplete="off">
+                        </div>
                         <div class="confirm-actions">
                             <button type="button" class="btn-cancel" popovertarget="edit_task_{{ task.id }}"
                                 popovertargetaction="hide">ยกเลิก</button>
