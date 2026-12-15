@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #e8edf3;
+            --surface: #ffffff;
+            --ink: #16213a;
+            --muted: #5b6784;
+            --line: #d3dbe6;
+            --accent: #1f5eff;
+            --accent-dark: #1647c7;
+            --danger: #c23b3b;
+            --danger-dark: #a42d2d;
+            --danger-bg: #fbeaea;
+            --amber: #8a5a00;
+            --amber-line: #e0a526;
+            --amber-bg: #fdf3dc;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: "IBM Plex Sans Thai", system-ui, sans-serif;
+            line-height: 1.6;
+        }
+
+        .wrap {
+            max-width: 560px;
+            margin: 0 auto;
+            padding: 24px 20px 80px;
+        }
+
+        /* แถบผู้ใช้ + ออกจากระบบ */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 40px;
+        }
+
+        .user {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            font-weight: 600;
+        }
+
+        .user-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .avatar {
+            flex: none;
+            width: 36px;
+            height: 36px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            background: var(--accent);
+            border-radius: 50%;
+            font-size: 0.95rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .topbar form {
+            margin: 0;
+        }
+
+        .logout-btn {
+            padding: 8px 16px;
+            font: inherit;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--ink);
+            background: transparent;
+            border: 1.5px solid var(--line);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .logout-btn:hover {
+            background: var(--surface);
+            border-color: var(--muted);
+        }
+
+        header {
+            margin-bottom: 28px;
+        }
+
+        h1.title {
+            margin: 0;
+            font-size: 2.25rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .count {
+            margin: 4px 0 0;
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+
+        /* ฟอร์มเพิ่มงาน */
+        .add-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 28px;
+        }
+
+        .add-form input[type="text"] {
+            flex: 1;
+            min-width: 0;
+            padding: 14px 16px;
+            font: inherit;
+            color: var(--ink);
+            background: var(--surface);
+            border: 2px solid var(--line);
+            border-radius: 12px;
+        }
+
+        .add-form input[type="text"]::placeholder {
+            color: #93a0b8;
+        }
+
+        .add-form input[type="text"]:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .add-form input[type="submit"] {
+            padding: 0 24px;
+            font: inherit;
+            font-weight: 600;
+            color: #fff;
+            background: var(--accent);
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .add-form input[type="submit"]:hover {
+            background: var(--accent-dark);
+        }
+
+        .add-form input[type="submit"]:focus-visible,
+        .del-btn:focus-visible,
+        .edit-btn:focus-visible,
+        .logout-btn:focus-visible,
+        .check:focus-visible,
+        .confirm-card button:focus-visible {
+            outline: 3px solid var(--ink);
+            outline-offset: 2px;
+        }
+
+        /* รายการงาน */
+        .task-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            background: var(--surface);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 16px 18px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .task-item:last-child {
+            border-bottom: none;
+        }
+
+        .toggle-form {
+            display: flex;
+            margin: 0;
+        }
+
+        /* ช่องติ๊กงานเสร็จ */
+        .check {
+            appearance: none;
+            -webkit-appearance: none;
+            flex: none;
+            width: 22px;
+            height: 22px;
+            margin: 0;
+            background: var(--surface) center / 14px no-repeat;
+            border: 2px solid var(--accent);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+
+        .check:hover {
+            background-color: #e6edff;
+        }
+
+        .check:checked {
+            background-color: var(--accent);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        }
+
+        .task-text {
+            flex: 1;
+            margin: 0;
+            font-size: 1.05rem;
+            font-weight: 500;
+            word-break: break-word;
+        }
+
+        .task-text.done {
+            color: var(--muted);
+            text-decoration: line-through;
+            text-decoration-color: #93a0b8;
+        }
+
+        /* ปุ่มแก้ไข / ลบ */
+        .actions {
+            display: flex;
+            gap: 4px;
+            flex: none;
+        }
+
+        .edit-btn,
+        .del-btn {
+            padding: 6px 12px;
+            font: inherit;
+            font-size: 0.9rem;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .edit-btn {
+            color: var(--amber);
+        }
+
+        .edit-btn:hover {
+            background: var(--amber-bg);
+            border-color: var(--amber-line);
+        }
+
+        .del-btn {
+            color: var(--danger);
+        }
+
+        .del-btn:hover {
+            background: var(--danger-bg);
+            border-color: var(--danger);
+        }
+
+        /* ป๊อปอัป (ลบ / แก้ไข) */
+        .confirm-card {
+            width: min(380px, calc(100vw - 40px));
+            margin: auto;
+            padding: 28px 26px 24px;
+            color: var(--ink);
+            background: var(--surface);
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(22, 33, 58, 0.25);
+        }
+
+        .confirm-card::backdrop {
+            background: rgba(22, 33, 58, 0.45);
+        }
+
+        .confirm-card h2 {
+            margin: 0 0 8px;
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .confirm-card p {
+            margin: 0 0 20px;
+            color: var(--muted);
+        }
+
+        .confirm-card p strong {
+            color: var(--ink);
+            font-weight: 600;
+            word-break: break-word;
+        }
+
+        .confirm-card form {
+            margin: 0;
+        }
+
+        .edit-input {
+            display: block;
+            width: 100%;
+            margin-bottom: 20px;
+            padding: 13px 16px;
+            font: inherit;
+            color: var(--ink);
+            background: var(--surface);
+            border: 2px solid var(--line);
+            border-radius: 12px;
+        }
+
+        .edit-input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .confirm-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .confirm-card button {
+            padding: 10px 20px;
+            font: inherit;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .btn-cancel {
+            color: var(--ink);
+            background: transparent;
+            border: 1.5px solid var(--line);
+        }
+
+        .btn-cancel:hover {
+            background: var(--bg);
+            border-color: var(--muted);
+        }
+
+        .btn-confirm {
+            color: #fff;
+            background: var(--danger);
+            border: 1.5px solid var(--danger);
+        }
+
+        .btn-confirm:hover {
+            background: var(--danger-dark);
+            border-color: var(--danger-dark);
+        }
+
+        .btn-save {
+            color: #fff;
+            background: var(--accent);
+            border: 1.5px solid var(--accent);
+        }
+
+        .btn-save:hover {
+            background: var(--accent-dark);
+            border-color: var(--accent-dark);
+        }
+
+        /* ไม่มีข้อมูล */
+        .empty {
+            padding: 40px 20px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        .empty strong {
+            display: block;
+            margin-bottom: 4px;
+            color: var(--ink);
+            font-size: 1.1rem;
+        }
+
+        @media (max-width: 420px) {
+            .wrap {
+                padding-top: 16px;
+            }
+
+            .topbar {
+                margin-bottom: 28px;
+            }
+
+            .add-form {
+                flex-direction: column;
+            }
+
+            .add-form input[type="submit"] {
+                padding: 13px;
+            }
+
+            .task-item {
+                gap: 10px;
+                padding: 14px;
+            }
+
+            .edit-btn,
+            .del-btn {
+                padding: 6px 8px;
+            }
+
+            .confirm-actions {
+                flex-direction: column-reverse;
+            }
+
+            .confirm-card button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="wrap">
+        <div class="topbar">
+            <div class="user">
+                <span class="avatar">{{ user.username | slice:":1" }}</span>
+                <span class="user-name">{{ user }}</span>
+            </div>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="logout-btn">ออกจากระบบ</button>
+            </form>
+        </div>
+
+        <header>
+            <h1 class="title">Drashboard</h1>
+            <p class="count">งานทั้งหมด {{ mytask|length }} รายการ</p>
+        </header>
+
+        <form method="post" class="add-form">
+            {% csrf_token %}
+            <input type="text" name="title" placeholder="วันนี้มีอะไรต้องทำ" autocomplete="off" required>
+            <input type="submit" value="เพิ่มงาน">
+        </form>
+
+        <ul class="task-list">
+            {% for task in tasks %}
+            <li class="task-item">
+                <form method="POST" action="{% url 'toggle_task' task.id %}" class="toggle-form">
+                    {% csrf_token %}
+                    <input type="checkbox" class="check" aria-label="ทำเสร็จแล้ว" onchange="this.form.submit()"
+                        {% if task.completed %} checked {% endif %}>
+                </form>
+
+                <p class="task-text{% if task.completed %} done{% endif %}">{{ task.title }}</p>
+
+                <div class="actions">
+                    <button type="button" class="edit-btn" popovertarget="edit_task_{{ task.id }}">แก้ไข</button>
+                    <button type="button" class="del-btn" popovertarget="delete_page_{{ task.id }}">ลบ</button>
+                </div>
+
+                <div id="delete_page_{{ task.id }}" class="confirm-card" popover>
+                    <h2>ลบงานนี้?</h2>
+                    <p>คุณต้องการลบ <strong>{{ task.title }}</strong> หรือไม่</p>
+                    <div class="confirm-actions">
+                        <button type="button" class="btn-cancel" popovertarget="delete_page_{{ task.id }}"
+                            popovertargetaction="hide">ยกเลิก</button>
+                        <form action="{% url 'delete_task' task.id %}">
+                            <button type="submit" class="btn-confirm">ยืนยันลบ</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div id="edit_task_{{ task.id }}" class="confirm-card" popover>
+                    <h2>แก้ไขงาน</h2>
+                    <p>คุณกำลังแก้ไข <strong>{{ task.title }}</strong></p>
+                    <form action="{% url 'edit_task' task.id %}" method="post">
+                        {% csrf_token %}
+                        <input type="text" name="title" class="edit-input" value="{{ task.title }}" autocomplete="off" required>
+                        <div class="confirm-actions">
+                            <button type="button" class="btn-cancel" popovertarget="edit_task_{{ task.id }}"
+                                popovertargetaction="hide">ยกเลิก</button>
+                            <button type="submit" class="btn-save">บันทึก</button>
+                        </div>
+                    </form>
+                </div>
+            </li>
+            {% empty %}
+            <li class="empty">
+                <strong>ยังไม่มีงาน</strong>
+                พิมพ์งานแรกของคุณในช่องด้านบน
+            </li>
+            {% endfor %}
+        </ul>
+    </main>
+</body>
+
+</html>
